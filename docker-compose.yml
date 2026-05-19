@@ -1,0 +1,51 @@
+services:
+  app:
+    build: .
+    expose:
+      - "8080"
+    depends_on:
+      - db
+      - rabbitmq
+      - keycloak
+
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: salud_db
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong!Pass123"
+    ports:
+      - "1433:1433"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: salud_rabbit
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0
+    container_name: salud_keycloak
+    command: start-dev --import-realm
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      - ./keycloak-realm.json:/opt/keycloak/data/import/keycloak-realm.json
+
+  nginx:
+    image: nginx:latest
+    container_name: salud_nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+    depends_on:
+      - app
+    restart: on-failure
+    
+volumes:
+  salud_keycloak_data:
